@@ -22,6 +22,7 @@ export const fotosFaltando = (s) => FOTOS.filter((f) => !s.fotos[f.id]);
 export const camposVazios = (s) => Object.keys(CAMPOS).filter((c) => !s[c].trim()).map((c) => CAMPOS[c]);
 export const estaVazio = (s) => camposVazios(s).length === 6 && fotosFaltando(s).length === 4;
 export const dataBR = (iso) => (iso ? iso.split('-').reverse().join('/') : '');
+export const soNumeros = (t) => t.replace(/\D/g, '');
 export const juntar = (l) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} e ${l.at(-1)}`);
 // O sinal da ONT é negativo; muitos teclados de celular não têm o "-", então o app completa.
 export const arrumarSinal = (t) => {

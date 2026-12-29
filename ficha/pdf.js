@@ -3,6 +3,7 @@ import f400 from './fonte-400.js';
 import f600 from './fonte-600.js';
 import f700 from './fonte-700.js';
 import { EMPRESA, LOGO } from './empresa.js';
+import { descricao, orientacoes } from './textos.js';
 import { TIPOS, FOTOS, dataBR } from './modelo.js';
 
 const TINTA = '#1A2530';
@@ -62,9 +63,27 @@ export function gerarPDF(s, fotos) {
   for (const x of [M, 136, DIR]) linha(x, q, x, fim);
   for (const x of [84, 108]) linha(x, meio, x, fim);
 
-  // Fotos: inteiras, sem cortar nada, cada uma na sua moldura com legenda
-  texto('Registro fotográfico', M, 70.5, 12.5, '600', TINTA);
-  const L = 89, A = 88, LEG = 8.5, topo = 74;
+  // Texto em parágrafo; devolve a altura da última linha
+  const paragrafo = (txt, x, y, larg, tam, cor) => {
+    d.setFont('b400', 'normal').setFontSize(tam);
+    const linhas = d.splitTextToSize(limpar(txt), larg);
+    linhas.forEach((l, i) => texto(l, x, y + i * tam * 0.47, tam, '400', cor));
+    return y + (linhas.length - 1) * tam * 0.47;
+  };
+  const titulo = (txt, y) => {
+    d.setFillColor(t.cor).rect(M, y - 3.6, 1.2, 4.6, 'F');
+    texto(txt, M + 3.5, y, 12, '600', TINTA);
+  };
+
+  titulo('Descrição do serviço', 69.5);
+  const fimTexto = paragrafo(descricao(s, EMPRESA.nome), M, 75.5, 182, 9.8, TINTA);
+
+  // Fotos: inteiras, sem cortar nada, cada uma na sua moldura com legenda.
+  // Ocupam o espaço entre a descrição e as orientações.
+  const yFotos = fimTexto + 9;
+  titulo('Registro fotográfico', yFotos);
+  const topo = yFotos + 3.5, base = 256;
+  const L = 89, LEG = 7.5, A = (base - topo - 4) / 2 - LEG;
   FOTOS.forEach((f, i) => {
     const x = M + (i % 2) * (L + 4);
     const y = topo + Math.floor(i / 2) * (A + LEG + 4);
@@ -75,17 +94,20 @@ export function gerarPDF(s, fotos) {
     d.addImage(p.dados, 'JPEG', x + (L - w) / 2, y + (A - alt) / 2, w, alt, f.id, 'NONE');
     d.setDrawColor(FIO).setLineWidth(0.25).rect(x, y, L, A + LEG, 'S');
     linha(x, y + A, x + L, y + A);
-    texto(f.nome, x + 3.5, y + A + 5.7, 10.5, '600', TINTA);
+    texto(f.nome, x + 3.5, y + A + 5.1, 10, '600', TINTA);
   });
+
+  titulo('Orientações ao cliente', 264.5);
+  paragrafo(orientacoes(EMPRESA.nome), M, 269.3, 182, 8.3, CINZA);
 
   // Rodapé: quem fez o serviço
   const agora = new Date();
-  d.setFillColor(TINTA).rect(0, 278, 210, 19, 'F').setFillColor(t.cor).rect(0, 277, 210, 1, 'F');
-  texto(`${t.nome} realizada pelos técnicos da ${EMPRESA.nome}`, M, 285.7, 11, '600', '#FFFFFF');
-  texto(EMPRESA.endereco, M, 291, 8.5, '400', '#C9D1D8');
-  texto(EMPRESA.contato, DIR, 291, 8.5, '400', '#C9D1D8', { align: 'right' });
+  d.setFillColor(TINTA).rect(0, 281, 210, 16, 'F').setFillColor(t.cor).rect(0, 280, 210, 1, 'F');
+  texto(`${t.nome} realizada pelos técnicos da ${EMPRESA.nome}`, M, 287.3, 11, '600', '#FFFFFF');
+  texto(EMPRESA.endereco, M, 292.3, 8.5, '400', '#C9D1D8');
+  texto(EMPRESA.contato, DIR, 292.3, 8.5, '400', '#C9D1D8', { align: 'right' });
   texto(`Emitido em ${agora.toLocaleDateString('pt-BR')} às ${agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`,
-    DIR, 285.7, 8.5, '400', '#C9D1D8', { align: 'right' });
+    DIR, 287.3, 8.5, '400', '#C9D1D8', { align: 'right' });
   d.setProperties({ title: `${t.nome} - ${limpar(s.cliente) || 'Cliente'}`, subject: 'Ficha de serviço', author: EMPRESA.nome });
   return d.output('arraybuffer');
 }
