@@ -1,0 +1,8 @@
+{
+  "name": "ficha-de-servico",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node build.mjs" },
+  "dependencies": { "jspdf": "4.2.1", "pdfjs-dist": "4.10.38" }
+}
