@@ -1,7 +1,7 @@
 // O que é uma ficha: tipos, campos e as 4 fotos.
 export const TIPOS = {
-  instalacao: { nome: 'Instalação', cor: '#0A6B4A', clara: '#E9F2EE' },
-  manutencao: { nome: 'Manutenção', cor: '#17599A', clara: '#E8EFF7' },
+  instalacao: { nome: 'Instalação', cor: '#1A6BBF', clara: '#E8F1FA' },
+  manutencao: { nome: 'Manutenção', cor: '#14305A', clara: '#E6EAF1' },
 };
 export const FOTOS = [
   { id: 'sinal', nome: 'Sinal da ONT', dica: 'Leitura do medidor' },
