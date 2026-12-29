@@ -376,16 +376,20 @@ async function telaPDF(id, vez) {
     $('#baixar').disabled = $('#enviar').disabled = false;
     const pdfjs = await carregarLeitor();
     const doc = await pdfjs.getDocument({ data: bytes.slice(0) }).promise;
-    const pagina = await doc.getPage(1);
     const area = $('.previa');
-    if (vez !== rota) return;
-    const escala = (area.clientWidth - 24) * Math.min(3, Math.max(2, devicePixelRatio)) / pagina.getViewport({ scale: 1 }).width;
-    const vista = pagina.getViewport({ scale: escala });
-    const c = document.createElement('canvas');
-    c.width = vista.width; c.height = vista.height;
-    c.setAttribute('role', 'img'); c.setAttribute('aria-label', `Prévia do PDF de ${s.cliente || 'cliente'}`);
-    await pagina.render({ canvasContext: c.getContext('2d'), viewport: vista }).promise;
-    if (vez === rota) area.replaceChildren(c);
+    if (vez !== rota) { doc.destroy(); return; }
+    const folhas = [];
+    for (let n = 1; n <= doc.numPages; n++) {
+      const pagina = await doc.getPage(n);
+      const escala = (area.clientWidth - 24) * Math.min(3, Math.max(2, devicePixelRatio)) / pagina.getViewport({ scale: 1 }).width;
+      const vista = pagina.getViewport({ scale: escala });
+      const c = document.createElement('canvas');
+      c.width = vista.width; c.height = vista.height;
+      c.setAttribute('role', 'img'); c.setAttribute('aria-label', `Página ${n} de ${doc.numPages} do PDF de ${s.cliente || 'cliente'}`);
+      await pagina.render({ canvasContext: c.getContext('2d'), viewport: vista }).promise;
+      folhas.push(c);
+    }
+    if (vez === rota) area.replaceChildren(...folhas);
     doc.destroy();
   } catch (e) {
     console.error(e);
