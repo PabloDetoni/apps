@@ -3,7 +3,7 @@ import f400 from './fonte-400.js';
 import f600 from './fonte-600.js';
 import f700 from './fonte-700.js';
 import { EMPRESA, LOGO } from './empresa.js';
-import { descricao, orientacoes } from './textos.js';
+import { descricao, encaminhamento } from './textos.js';
 import { TIPOS, FOTOS, dataBR } from './modelo.js';
 
 const TINTA = '#1A2530';
@@ -79,7 +79,7 @@ export function gerarPDF(s, fotos) {
   const fimTexto = paragrafo(descricao(s, EMPRESA.nome), M, 75.5, 182, 9.8, TINTA);
 
   // Fotos: inteiras, sem cortar nada, cada uma na sua moldura com legenda.
-  // Ocupam o espaço entre a descrição e as orientações.
+  // Ocupam o espaço entre a descrição e o encaminhamento.
   const yFotos = fimTexto + 9;
   titulo('Registro fotográfico', yFotos);
   const topo = yFotos + 3.5, base = 256;
@@ -97,8 +97,8 @@ export function gerarPDF(s, fotos) {
     texto(f.nome, x + 3.5, y + A + 5.1, 10, '600', TINTA);
   });
 
-  titulo('Orientações ao cliente', 264.5);
-  paragrafo(orientacoes(EMPRESA.nome), M, 269.3, 182, 8.3, CINZA);
+  titulo('Encaminhamento', 264.5);
+  paragrafo(encaminhamento(EMPRESA.nome), M, 269.3, 182, 8.3, CINZA);
 
   // Rodapé: quem fez o serviço
   const agora = new Date();
