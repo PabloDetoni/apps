@@ -1,5 +1,5 @@
 // Guarda o app no celular para abrir sem internet.
-const CACHE = 'ficha-f6baf4f44c4a';
+const CACHE = 'ficha-66320f6b2e8d';
 const ARQUIVOS = ["./","app.js","banco.js","empresa.js","estilo.css","fonte-400.js","fonte-600.js","fonte-700.js","fonte-titulo.js","icone-180.png","icone-192.png","icone-512.png","lib/jspdf.js","lib/pdf.js","lib/pdf.worker.js","manifest.webmanifest","modelo.js","pdf.js"];
 
 self.addEventListener('install', (e) => {

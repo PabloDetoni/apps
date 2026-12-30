@@ -18,6 +18,7 @@ const I = {
   voltar: svg('<path d="M15 5l-7 7 7 7"/>'),
   lixo: svg('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>'),
   ok: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
+  adicionar: svg('<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/>'),
   mais: svg('<path d="M12 5v14M5 12h14"/>'),
   busca: svg('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>'),
   camera: svg('<path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.6"/>'),
@@ -117,9 +118,42 @@ function cartaoInstalar() {
   if (instalado() || (!pedidoInstalar && !iphone)) { el.innerHTML = ''; return; }
   el.innerHTML = `<div class="instalar"><strong>Instale antes de começar</strong>${pedidoInstalar
     ? `<p>Fica na tela inicial e abre sem internet.</p><button class="botao">Instalar no celular</button>`
-    : `<p>No Safari, toque em Compartilhar e depois em “Adicionar à Tela de Início”. Use sempre pelo ícone: as fichas feitas aqui no navegador não passam para o app.</p>`}</div>`;
+    : PASSOS_IPHONE}</div>`;
   const b = $('button', el);
-  if (b) b.onclick = () => pedidoInstalar?.prompt();
+  if (b) b.onclick = () => (pedidoInstalar ? pedidoInstalar.prompt() : copiarLink());
+}
+// O iPhone não deixa o site mostrar um botão de instalar: a pessoa faz pelo menu do Safari.
+const PASSOS_IPHONE = `<p>São 3 toques, uma vez só:</p><ol class="guia">
+    <li><i>${I.enviar}</i><span>No Safari, toque em <b>Compartilhar</b>. Em alguns iPhones ele fica dentro dos três pontinhos <b class="pontos">•••</b></span></li>
+    <li><i>${I.adicionar}</i><span>Role a lista e toque em <b>Adicionar à Tela de Início</b></span></li>
+    <li><i class="logo"><img src="${LOGO}" alt=""></i><span>Abra pelo <b>ícone da iMeta</b>, com internet na primeira vez</span></li></ol>
+    <p>Abriu dentro do WhatsApp ou de outro app? Copie o link e cole no Safari.</p>
+    <button class="botao leve">Copiar link</button>`;
+async function copiarLink() {
+  try { await navigator.clipboard.writeText(location.origin + location.pathname); avisar('Link copiado. Cole no Safari.'); } catch { avisar('Não consegui copiar. Copie o endereço na barra do navegador.'); }
+}
+
+/* Mostra quando o app já está todo guardado no celular e pode ser usado sem internet. */
+let offline = 'baixando';
+function mostrarOffline() {
+  const el = $('#offline');
+  if (!el) return;
+  el.className = offline;
+  el.innerHTML = { pronto: `${I.ok}Pronto para usar sem internet`, baixando: 'Baixando para usar sem internet', falhou: 'Ainda não funciona sem internet. Conecte e abra de novo.' }[offline];
+}
+async function prepararOffline() {
+  try {
+    if (!('serviceWorker' in navigator)) throw new Error('Sem service worker');
+    const falha = new Promise((_, erro) => {
+      navigator.serviceWorker.register('sw.js').then((reg) => {
+        const novo = reg.installing;
+        novo?.addEventListener('statechange', () => { if (novo.state === 'redundant' && !reg.active) erro(new Error('Download incompleto')); });
+      }, (e) => navigator.serviceWorker.getRegistration().then((reg) => { if (!reg?.active) erro(e); }));
+    });
+    await Promise.race([navigator.serviceWorker.ready, falha]);
+    offline = (await caches.match('./')) ? 'pronto' : 'falhou';
+  } catch (e) { console.warn(e); offline = 'falhou'; }
+  mostrarOffline();
 }
 
 function tituloDia(ms) {
@@ -143,14 +177,24 @@ async function telaHistorico(vez) {
       ${todos.length ? `<label class="busca">${I.busca}<input type="search" placeholder="Buscar cliente ou condomínio" aria-label="Buscar cliente ou condomínio"></label>
       <div class="filtros" role="group" aria-label="Filtrar por tipo">${[['', 'Todas'], ['instalacao', 'Instalações'], ['manutencao', 'Manutenções']].map(([k, n]) =>
         `<button data-filtro="${k}" aria-pressed="${k === filtroTipo}">${n} <b>${todos.filter((s) => !k || s.tipo === k).length}</b></button>`).join('')}</div>` : ''}</header>
-    <div id="instalar"></div><div id="lista"></div>
+    <div id="instalar"></div><div id="lista"></div><p id="offline" role="status"></p>
     <div class="rodape"><div><button class="botao" id="novo">${I.mais}Novo serviço</button></div></div>`;
   cartaoInstalar();
-  $('#novo').onclick = async () => {
+  mostrarOffline();
+  const criar = async () => {
     const s = novoServico();
     await banco.salvar(s);
     navigator.storage?.persist?.(); // pede ao celular para não limpar os dados
     location.hash = `#/ficha/${s.id}`;
+  };
+  // No iPhone, o que é feito no Safari não passa para o app instalado: avisa antes da primeira ficha.
+  $('#novo').onclick = () => {
+    if (!iphone || instalado() || todos.length) { criar(); return; }
+    abrirFolha(`<h2>Instale o app primeiro</h2>
+      <p>No iPhone, as fichas feitas no navegador não aparecem no app instalado.</p>
+      <button class="botao" data-acao="fechar">Ver como instalar</button>
+      <button class="simples" data-acao="seguir">Fazer aqui mesmo</button>`, criar);
+    folha.addEventListener('close', () => $('#instalar')?.scrollIntoView({ block: 'start' }), { once: true });
   };
   const desenhar = () => {
     const filtro = $('.busca input')?.value ?? '';
@@ -319,8 +363,9 @@ async function prepararFoto(arquivo) {
   const url = URL.createObjectURL(arquivo);
   try {
     const img = new Image();
-    img.src = url;
-    await img.decode();
+    // O Safari às vezes recusa decode() em fotos grandes que ele consegue abrir normalmente.
+    await new Promise((ok, erro) => { img.onload = ok; img.onerror = () => erro(new Error('Foto não abriu')); img.src = url; });
+    await img.decode?.().catch(() => {});
     const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
     const c = document.createElement('canvas');
     c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
@@ -375,7 +420,7 @@ async function telaPDF(id, vez) {
     };
     $('#baixar').disabled = $('#enviar').disabled = false;
     const pdfjs = await carregarLeitor();
-    const doc = await pdfjs.getDocument({ data: bytes.slice(0) }).promise;
+    const doc = await pdfjs.getDocument({ data: bytes.slice(0), isOffscreenCanvasSupported: false, isImageDecoderSupported: false }).promise;
     const area = $('.previa');
     if (vez !== rota) { doc.destroy(); return; }
     const folhas = [];
@@ -386,7 +431,7 @@ async function telaPDF(id, vez) {
       const c = document.createElement('canvas');
       c.width = vista.width; c.height = vista.height;
       c.setAttribute('role', 'img'); c.setAttribute('aria-label', `Página ${n} de ${doc.numPages} do PDF de ${s.cliente || 'cliente'}`);
-      await pagina.render({ canvasContext: c.getContext('2d'), viewport: vista }).promise;
+      await pagina.render({ canvasContext: c.getContext('2d', { willReadFrequently: true }), viewport: vista }).promise;
       folhas.push(c);
     }
     if (vez === rota) area.replaceChildren(...folhas);
@@ -421,4 +466,4 @@ recuperarRascunho().then(navegar).catch((e) => {
   console.error(e);
   tela.innerHTML = '<p class="carregando">Não consegui abrir o armazenamento do celular. Saia da aba anônima e abra de novo.</p>';
 });
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+prepararOffline();

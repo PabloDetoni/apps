@@ -149,3 +149,13 @@ dialog[open] { animation: sobe .2s ease-out; }
 .ilustra .onda { opacity: .55; }
 .previa canvas { border-radius: 4px; }
 @media (min-width: 561px) { .rodape { border-radius: 0; } }
+
+.instalar strong { font-size: 19px; }
+.guia { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 10px; }
+.guia li { display: flex; align-items: center; gap: 12px; }
+.guia i { flex: none; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: #fff; color: var(--cor); border: 1px solid var(--linha); }
+.guia i img { width: 28px; height: 28px; }
+.guia .pontos { letter-spacing: 1px; white-space: nowrap; }
+#offline { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 18px 20px 0; font-size: 15px; color: var(--cinza); text-align: center; }
+#offline svg { width: 18px; height: 18px; }
+#offline.falhou { color: var(--alerta); }
